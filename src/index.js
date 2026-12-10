@@ -184,9 +184,10 @@ async function main() {
     }, { timezone: "Asia/Jakarta" });
   }
 
+  const passengerPort = process.env.PORT?.trim();
   startDashboard({
-    host: env("DASHBOARD_HOST", "127.0.0.1"),
-    port: Number(env("DASHBOARD_PORT", "8788")),
+    host: passengerPort ? undefined : env("DASHBOARD_HOST", "127.0.0.1"),
+    port: Number(passengerPort || env("DASHBOARD_PORT", "8788")),
     username: env("DASHBOARD_USERNAME"),
     password: env("DASHBOARD_PASSWORD"),
     db,

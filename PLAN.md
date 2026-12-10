@@ -105,6 +105,7 @@ x-korea-autopost/
 - [ ] Jalankan `npm test` dan uji ketiga slot dengan `DRY_RUN=true`; pastikan hasil dan status tersimpan di SQLite.
 - [ ] Jalankan proses aplikasi langsung di host menggunakan `npm start`.
 - [ ] Jalankan dashboard lokal `http://127.0.0.1:8788` dengan Basic Authentication untuk memantau status, riwayat post, dan log SQLite.
+- [ ] Pada cPanel/Passenger, gunakan port dari `process.env.PORT`; jangan set port internal manual.
 - [ ] Atur host agar proses tetap berjalan setelah logout/restart menggunakan mekanisme service bawaan OS, misalnya `launchd` pada macOS atau `systemd` pada Linux.
 
 ### Fase 5: Go-Live dan Pemantauan

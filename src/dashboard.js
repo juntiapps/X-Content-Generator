@@ -143,8 +143,12 @@ setInterval(refresh, 5000);
   server.on("error", (error) => {
     console.error(`Dashboard gagal: ${error.message}`);
   });
-  server.listen(port, host, () => {
-    console.log(`Dashboard aktif: http://${host}:${port}`);
-  });
+  const onListening = () => {
+    const address = server.address();
+    const actualPort = typeof address === "object" && address ? address.port : port;
+    console.log(`Dashboard aktif pada port ${actualPort}`);
+  };
+  if (host) server.listen(port, host, onListening);
+  else server.listen(port, onListening);
   return server;
 }
