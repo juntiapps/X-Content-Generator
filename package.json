@@ -1,0 +1,23 @@
+{
+  "name": "x-korea-autopost",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "start:local": "node --env-file-if-exists=.env.local src/index.js",
+    "start:production": "node --env-file-if-exists=.env.production src/index.js",
+    "auth:x": "node --env-file-if-exists=.env src/oauthSetup.js",
+    "auth:x-local": "node --env-file-if-exists=.env.local src/oauthSetup.js",
+    "auth:x-production": "node --env-file-if-exists=.env.production src/oauthSetup.js",
+    "dry-run": "node --env-file-if-exists=.env src/index.js --now pagi --dry-run",
+    "test": "node --test",
+    "test:dry-run": "DRY_RUN=true node src/index.js --now pagi"
+  },
+  "dependencies": {
+    "node-cron": "^4.2.1"
+  }
+}
