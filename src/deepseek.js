@@ -1,6 +1,6 @@
 import { SYSTEM_PROMPT, buildUserPrompt } from "./prompts.js";
 
-export async function generatePost({ apiKey, dayOfWeek, monthPeriod, slot, recentTopics }) {
+export async function generatePost({ apiKey, dayOfWeek, monthPeriod, slot, recentTopics, validationErrors }) {
   if (!apiKey) throw new Error("DEEPSEEK_API_KEY belum disetel");
 
   const response = await fetch("https://api.deepseek.com/chat/completions", {
@@ -17,7 +17,7 @@ export async function generatePost({ apiKey, dayOfWeek, monthPeriod, slot, recen
         { role: "system", content: SYSTEM_PROMPT },
         {
           role: "user",
-          content: buildUserPrompt({ dayOfWeek, monthPeriod, slot, recentTopics })
+          content: buildUserPrompt({ dayOfWeek, monthPeriod, slot, recentTopics, validationErrors })
         }
       ]
     })

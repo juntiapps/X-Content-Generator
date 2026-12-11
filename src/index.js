@@ -64,6 +64,7 @@ function jitterDelay(maxMs) {
 async function generateValidatedPost(context, db) {
   const recentTopics = getRecentTopics(db, 20);
   let lastError = "unknown";
+  let validationErrors = [];
   const log = createLogger(db);
 
   for (let attempt = 1; attempt <= 3; attempt += 1) {
@@ -71,11 +72,13 @@ async function generateValidatedPost(context, db) {
       const generated = await generatePost({
         apiKey: env("DEEPSEEK_API_KEY"),
         ...context,
-        recentTopics
+        recentTopics,
+        validationErrors
       });
       const validation = validatePost(generated);
       if (!validation.valid) {
         lastError = validation.errors.join("; ");
+        validationErrors = validation.errors;
         log("warn", `Validasi gagal (attempt ${attempt}/3): ${lastError}`);
         continue;
       }
