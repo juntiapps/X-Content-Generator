@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
+import { pathToFileURL } from "node:url";
 import cron from "node-cron";
-import { openDatabase, insertPending, updatePostStatus, getRecentTopics, getPendingPosts, insertLog } from "./db.js";
+import { openDatabase, insertPending, updatePostStatus, getRecentTopics, getPendingPosts, getRetryablePost, insertLog } from "./db.js";
 import { generatePost } from "./deepseek.js";
 import { validatePost } from "./validator.js";
 import { publishTweet } from "./xClient.js";
@@ -92,24 +93,39 @@ async function generateValidatedPost(context, db) {
   throw new Error(`Generate gagal setelah 3 attempt: ${lastError}`);
 }
 
-async function runSlot(slot, { db, dryRun, jitterMaxMs }) {
+export async function runSlot(slot, {
+  db,
+  dryRun,
+  jitterMaxMs,
+  generate = generateValidatedPost,
+  publish = publishTweet
+}) {
   const context = getContext(slot);
   const log = createLogger(db);
-  const generated = await generateValidatedPost(context, db);
-  const pending = insertPending(db, {
-    slot,
-    dayOfWeek: context.dayOfWeek,
-    topicSummary: generated.topic_summary,
-    postText: generated.post_text
-  });
+  let post = getRetryablePost(db, slot);
+  let postId;
+
+  if (post) {
+    postId = post.id;
+    log("info", `[${slot}] menggunakan ulang post ${post.id} berstatus ${post.status}`);
+  } else {
+    post = await generate(context, db);
+    const pending = insertPending(db, {
+      slot,
+      dayOfWeek: context.dayOfWeek,
+      topicSummary: post.topic_summary,
+      postText: post.post_text
+    });
+    postId = pending.id;
+  }
 
   const delay = jitterDelay(jitterMaxMs);
   log("info", `[${context.dayOfWeek}] Slot ${slot}: mempublikasikan dalam ${Math.round(delay / 1000)} detik`);
   await sleep(delay);
 
   try {
-    const result = await publishTweet({
-      text: generated.post_text,
+    const result = await publish({
+      text: post.post_text,
       dryRun,
       credentials: {
         clientId: env("X_OAUTH2_CLIENT_ID"),
@@ -117,16 +133,16 @@ async function runSlot(slot, { db, dryRun, jitterMaxMs }) {
         tokenPath: env("X_OAUTH2_TOKEN_PATH", "./data/x-oauth-tokens.json")
       }
     });
-    updatePostStatus(db, pending.id, dryRun ? "dry_run" : "published", {
+    updatePostStatus(db, postId, dryRun ? "dry_run" : "published", {
       tweetId: result.tweetId,
-      topicSummary: generated.topic_summary,
-      postText: generated.post_text
+      topicSummary: post.topic_summary,
+      postText: post.post_text
     });
     log("info", `[${slot}] sukses${result.tweetId ? ` tweet_id=${result.tweetId}` : " (DRY_RUN)"}`);
   } catch (error) {
-    updatePostStatus(db, pending.id, "failed", {
-      topicSummary: generated.topic_summary,
-      postText: generated.post_text
+    updatePostStatus(db, postId, "failed", {
+      topicSummary: post.topic_summary,
+      postText: post.post_text
     });
     log("error", `[${slot}] gagal publish: ${error.message}`);
   }
@@ -214,7 +230,9 @@ async function main() {
   log("info", `Scheduler aktif; DRY_RUN=${dryRun}; database=${databasePath}`);
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}

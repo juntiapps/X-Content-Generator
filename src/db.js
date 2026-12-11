@@ -85,6 +85,17 @@ export function getPendingPosts(db) {
   `).all(new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
 }
 
+export function getRetryablePost(db, slot) {
+  return db.prepare(`
+    SELECT *
+    FROM posts
+    WHERE slot = ?
+      AND status IN ('failed', 'dry_run')
+    ORDER BY id DESC
+    LIMIT 1
+  `).get(slot);
+}
+
 export function insertLog(db, level, message) {
   db.prepare(`
     INSERT INTO app_logs (level, message, created_at)
