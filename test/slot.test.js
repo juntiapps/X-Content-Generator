@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { openDatabase, insertPending, updatePostStatus } from "../src/db.js";
-import { runSlot } from "../src/index.js";
+import { runSlot } from "../src/slotRunner.js";
 
 test("menggunakan ulang post non-published untuk slot yang sama tanpa generate", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "x-autopost-slot-"));
@@ -20,6 +20,7 @@ test("menggunakan ulang post non-published untuk slot yang sama tanpa generate",
   let generateCalls = 0;
   let publishedText;
   await runSlot("pagi", {
+    context: { dayOfWeek: "Senin" },
     db,
     dryRun: false,
     jitterMaxMs: 0,
@@ -30,7 +31,9 @@ test("menggunakan ulang post non-published untuk slot yang sama tanpa generate",
     publish: async ({ text }) => {
       publishedText = text;
       return { tweetId: "tweet-retry" };
-    }
+    },
+    credentials: {},
+    log: () => {}
   });
 
   const saved = db.prepare("SELECT status, post_text, tweet_id FROM posts WHERE id = ?").get(previous.id);
