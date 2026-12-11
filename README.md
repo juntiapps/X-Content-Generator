@@ -32,6 +32,18 @@ npm run auth:x
 
 Token akan diperbarui otomatis saat kedaluwarsa. Jangan bagikan atau commit `.env` maupun `data/x-oauth-tokens.json`.
 
+### Menyiapkan token di production
+
+File token tidak ikut Git/deploy karena direktori `data/` diabaikan. Buat token di komputer yang sudah memiliki `.env.production`:
+
+```bash
+npm run auth:x-production
+```
+
+Perintah ini menggunakan kredensial X dari `.env.production` dan menyimpan token di `X_OAUTH2_TOKEN_PATH` (default `./data/x-oauth-tokens.json`). Pindahkan file tersebut ke server production melalui kanal aman seperti SSH/SFTP; jangan commit atau tempel isinya ke log. Pastikan proses production membaca path yang sama dan dapat menulis file itu agar refresh token tersimpan. Untuk server POSIX, batasi akses file dengan `chmod 600`.
+
+Aktifkan `DRY_RUN=false` hanya setelah token tersedia di server. Saat `DRY_RUN=true`, aplikasi tidak membaca token; bila pesan token tetap muncul, periksa environment proses yang sedang berjalan lalu restart service setelah memperbaiki konfigurasinya.
+
 Flag manual:
 
 ```bash

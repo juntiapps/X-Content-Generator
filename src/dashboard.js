@@ -16,6 +16,27 @@ function safeEqual(left, right) {
   return crypto.timingSafeEqual(leftBuffer, rightBuffer);
 }
 
+export function formatDashboardTime(value) {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+
+  const parts = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(date).reduce((result, part) => {
+    result[part.type] = part.value;
+    return result;
+  }, {});
+
+  return `${parts.day} ${parts.month} ${parts.year}, ${parts.hour}:${parts.minute} WIB`;
+}
+
 export function isDashboardAuthorized(authorization, username, password) {
   if (!authorization?.startsWith("Basic ")) return false;
   let decoded;
@@ -60,7 +81,11 @@ export function startDashboard({ host, port, username, password, db, getStatus }
         ORDER BY id DESC
         LIMIT ?
       `).all(limit);
-      json(response, 200, posts);
+      json(response, 200, posts.map((post) => ({
+        ...post,
+        created_at: formatDashboardTime(post.created_at),
+        updated_at: formatDashboardTime(post.updated_at)
+      })));
       return;
     }
 
@@ -72,7 +97,10 @@ export function startDashboard({ host, port, username, password, db, getStatus }
         ORDER BY id DESC
         LIMIT ?
       `).all(limit);
-      json(response, 200, logs);
+      json(response, 200, logs.map((log) => ({
+        ...log,
+        created_at: formatDashboardTime(log.created_at)
+      })));
       return;
     }
 
