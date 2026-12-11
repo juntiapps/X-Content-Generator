@@ -59,3 +59,21 @@ Log terminal dan dashboard juga dapat dipantau dari terminal:
 ```bash
 npm start
 ```
+
+## Notifikasi email
+
+Aplikasi dapat mengirim email setelah sebuah post benar-benar berhasil dipublikasikan ke X. Notifikasi mencakup slot, tweet ID, tautan post, dan teks post.
+
+Tambahkan konfigurasi SMTP ke `.env`:
+
+```dotenv
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=alamat@gmail.com
+SMTP_PASS=app-password
+EMAIL_FROM=alamat@gmail.com
+EMAIL_TO=penerima@example.com
+```
+
+Untuk Gmail, gunakan App Password jika akun mengaktifkan 2-Step Verification. Untuk provider lain, sesuaikan `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, dan kredensialnya. Jika `SMTP_HOST`, `EMAIL_FROM`, atau `EMAIL_TO` belum disetel, notifikasi dilewati tanpa mengganggu publish. Email tidak dikirim pada `DRY_RUN=true`; kegagalan SMTP hanya dicatat sebagai warning dan tidak mengubah status post menjadi gagal.

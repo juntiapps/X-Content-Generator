@@ -18,6 +18,7 @@
     "test:dry-run": "DRY_RUN=true node src/index.js --now pagi"
   },
   "dependencies": {
-    "node-cron": "^4.2.1"
+    "node-cron": "^4.2.1",
+    "nodemailer": "^10.6.6"
   }
 }

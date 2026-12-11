@@ -114,3 +114,4 @@ x-korea-autopost/
 - [ ] Ubah `DRY_RUN=false` pada `.env`, lalu jalankan aplikasi sebagai service host.
 - [ ] Pantau log publikasi pertama dan saldo DeepSeek serta X Developer Console setelah 24 jam.
 - [ ] Pastikan status `pending`, `published`, `dry_run`, dan `failed` di SQLite ditinjau jika proses host berhenti atau publikasi gagal.
+- [ ] Konfigurasikan SMTP dan isi `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, serta `EMAIL_TO` untuk menerima email setelah publish berhasil.
