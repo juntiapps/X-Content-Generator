@@ -43,6 +43,14 @@ function getContext(slot) {
     timeZone: "Asia/Jakarta"
   });
   const dayOfWeek = formatter.format(now);
+  const dateParts = new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "Asia/Jakarta"
+  }).formatToParts(now);
+  const dateValues = Object.fromEntries(dateParts.map(({ type, value }) => [type, value]));
+  const runDate = `${dateValues.year}-${dateValues.month}-${dateValues.day}`;
   const monthDay = new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
     month: "numeric",
@@ -50,7 +58,7 @@ function getContext(slot) {
   }).format(now);
   const dayNumber = Number(monthDay.split("/")[0]);
   const monthPeriod = dayNumber <= 10 ? "awal bulan" : dayNumber <= 20 ? "pertengahan bulan" : "akhir bulan";
-  return { dayOfWeek, monthPeriod, slot };
+  return { dayOfWeek, monthPeriod, slot, runDate };
 }
 
 async function generateValidatedPost(context, db) {

@@ -27,6 +27,14 @@ export function openDatabase(databasePath) {
       message TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS slot_runs (
+      run_date TEXT NOT NULL,
+      slot TEXT NOT NULL,
+      status TEXT NOT NULL,
+      started_at TEXT NOT NULL,
+      finished_at TEXT,
+      PRIMARY KEY (run_date, slot)
+    );
     CREATE INDEX IF NOT EXISTS idx_app_logs_created_at ON app_logs(created_at);
   `);
 
@@ -38,6 +46,23 @@ export function openDatabase(databasePath) {
 
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_posts_content_hash ON posts(content_hash)");
   return db;
+}
+
+export function claimSlotRun(db, runDate, slot) {
+  const now = new Date().toISOString();
+  const result = db.prepare(`
+    INSERT OR IGNORE INTO slot_runs (run_date, slot, status, started_at)
+    VALUES (?, ?, 'running', ?)
+  `).run(runDate, slot, now);
+  return result.changes === 1;
+}
+
+export function finishSlotRun(db, runDate, slot, status) {
+  db.prepare(`
+    UPDATE slot_runs
+    SET status = ?, finished_at = ?
+    WHERE run_date = ? AND slot = ?
+  `).run(status, new Date().toISOString(), runDate, slot);
 }
 
 export function contentHash(text) {

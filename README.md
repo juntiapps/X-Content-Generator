@@ -21,6 +21,8 @@ Dashboard memakai Bootstrap 5 melalui CDN untuk grid, card, tabel, badge, alert,
 
 Saat sebuah slot berjalan, aplikasi terlebih dahulu mencari post terbaru untuk slot yang sama dengan status `failed` atau `dry_run` dari seluruh riwayat. Jika ditemukan, teks post tersebut dicoba publikasikan kembali tanpa generate konten baru. Post `pending` tetap ditangani oleh recovery saat aplikasi mulai.
 
+Setiap slot mengklaim satu kunci tanggal Jakarta + slot di SQLite sebelum generate. Ini mencegah beberapa worker menjalankan slot yang sama lebih dari sekali pada hari yang sama; pastikan semua worker production menggunakan `DATABASE_PATH` yang sama.
+
 Gunakan password yang kuat dan jangan commit `.env`.
 Pada cPanel/Passenger, aplikasi otomatis menggunakan `process.env.PORT` dan bind untuk koneksi Passenger; `DASHBOARD_PORT` hanya menjadi fallback lokal. Tidak perlu mengatur atau membuka port publik secara manual.
 

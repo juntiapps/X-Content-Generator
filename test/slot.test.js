@@ -20,7 +20,7 @@ test("menggunakan ulang post non-published untuk slot yang sama tanpa generate",
   let generateCalls = 0;
   let publishedText;
   await runSlot("pagi", {
-    context: { dayOfWeek: "Senin" },
+    context: { dayOfWeek: "Senin", runDate: "2026-12-14" },
     db,
     dryRun: false,
     jitterMaxMs: 0,
@@ -57,7 +57,7 @@ test("mengubah status dry_run menjadi published setelah retry nyata berhasil", a
   updatePostStatus(db, previous.id, "dry_run");
 
   await runSlot("pagi", {
-    context: { dayOfWeek: "Selasa" },
+    context: { dayOfWeek: "Selasa", runDate: "2026-12-14" },
     db,
     dryRun: false,
     jitterMaxMs: 0,
@@ -87,7 +87,7 @@ test("mempertahankan status failed jika retry nyata gagal", async () => {
   updatePostStatus(db, previous.id, "failed");
 
   await runSlot("siang", {
-    context: { dayOfWeek: "Selasa" },
+    context: { dayOfWeek: "Selasa", runDate: "2026-12-14" },
     db,
     dryRun: false,
     jitterMaxMs: 0,
@@ -112,7 +112,7 @@ test("tidak mengirim notifikasi saat publish nyata berhasil", async () => {
   const notifications = [];
 
   await runSlot("siang", {
-    context: { dayOfWeek: "Selasa" },
+    context: { dayOfWeek: "Selasa", runDate: "2026-12-14" },
     db,
     dryRun: false,
     jitterMaxMs: 0,
@@ -136,7 +136,7 @@ test("hanya mengirim notifikasi saat publish nyata gagal", async () => {
   let notifications = 0;
 
   await runSlot("malam", {
-    context: { dayOfWeek: "Rabu" },
+    context: { dayOfWeek: "Rabu", runDate: "2026-12-14" },
     db,
     dryRun: true,
     jitterMaxMs: 0,
@@ -152,7 +152,7 @@ test("hanya mengirim notifikasi saat publish nyata gagal", async () => {
   assert.equal(db.prepare("SELECT status FROM posts WHERE slot = 'malam'").get().status, "dry_run");
 
   await runSlot("pagi", {
-    context: { dayOfWeek: "Kamis" },
+    context: { dayOfWeek: "Kamis", runDate: "2026-12-14" },
     db,
     dryRun: false,
     jitterMaxMs: 0,
@@ -171,4 +171,52 @@ test("hanya mengirim notifikasi saat publish nyata gagal", async () => {
   assert.equal(notifications, 1);
   assert.equal(db.prepare("SELECT status FROM posts WHERE slot = 'pagi'").get().status, "failed");
   db.close();
+});
+
+test("hanya satu proses yang menjalankan slot yang sama pada hari yang sama", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "x-autopost-slot-lock-"));
+  const databasePath = path.join(dir, "posts.sqlite");
+  const db = openDatabase(databasePath);
+  const secondDb = openDatabase(databasePath);
+  let generateCalls = 0;
+  let publishCalls = 0;
+  const options = {
+    context: { dayOfWeek: "Senin", runDate: "2026-12-14" },
+    db,
+    dryRun: false,
+    jitterMaxMs: 0,
+    generate: async () => {
+      generateCalls += 1;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return {
+        topic_summary: `Topik pagi ${generateCalls}`,
+        post_text: `Post pagi untuk pengujian ${generateCalls}`
+      };
+    },
+    publish: async () => {
+      publishCalls += 1;
+      return { tweetId: "tweet-once" };
+    },
+    credentials: {},
+    log: () => {}
+  };
+
+  await Promise.all([
+    runSlot("pagi", options),
+    runSlot("pagi", { ...options, db: secondDb })
+  ]);
+
+  assert.equal(generateCalls, 1);
+  assert.equal(publishCalls, 1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM slot_runs").get().count, 1);
+
+  await runSlot("pagi", {
+    ...options,
+    context: { ...options.context, runDate: "2026-12-15" }
+  });
+  assert.equal(generateCalls, 2);
+  assert.equal(publishCalls, 2);
+
+  db.close();
+  secondDb.close();
 });
