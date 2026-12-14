@@ -15,7 +15,7 @@ export function createEmailNotifier(config, transportFactory = nodemailer.create
 
   if (!host || !from || !to) {
     return {
-      async notifyPublished() {
+      async notifyFailed() {
         return { sent: false, reason: "not-configured" };
       }
     };
@@ -33,15 +33,14 @@ export function createEmailNotifier(config, transportFactory = nodemailer.create
   });
 
   return {
-    async notifyPublished({ slot, text, tweetId }) {
+    async notifyFailed({ slot, text, error }) {
       const safeText = escapeHtml(text);
-      const postUrl = tweetId ? `https://x.com/i/web/status/${encodeURIComponent(tweetId)}` : "";
-      const subject = `[X Autopost] Publish berhasil - slot ${slot}`;
+      const safeError = escapeHtml(error);
+      const subject = `[X Autopost] Publish gagal - slot ${slot}`;
       const html = [
-        "<p>Post berhasil dipublikasikan ke X.</p>",
+        "<p>Post gagal dipublikasikan ke X.</p>",
         `<p><strong>Slot:</strong> ${escapeHtml(slot)}</p>`,
-        `<p><strong>Tweet ID:</strong> ${escapeHtml(tweetId || "-")}</p>`,
-        tweetId ? `<p><a href="${postUrl}">Lihat post di X</a></p>` : "",
+        `<p><strong>Error:</strong> ${safeError}</p>`,
         `<blockquote>${safeText}</blockquote>`
       ].join("");
 
@@ -50,10 +49,9 @@ export function createEmailNotifier(config, transportFactory = nodemailer.create
         to,
         subject,
         text: [
-          "Post berhasil dipublikasikan ke X.",
+          "Post gagal dipublikasikan ke X.",
           `Slot: ${slot}`,
-          `Tweet ID: ${tweetId || "-"}`,
-          postUrl ? `URL: ${postUrl}` : "",
+          `Error: ${error}`,
           "",
           text
         ].filter((line) => line !== "").join("\n"),

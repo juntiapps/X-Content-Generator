@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createEmailNotifier, escapeHtml } from "../src/emailNotifier.js";
 
-test("mengirim email publish dengan teks, tweet ID, dan URL", async () => {
+test("mengirim email kegagalan dengan teks, slot, dan error", async () => {
   let transportOptions;
   let mailOptions;
   const notifier = createEmailNotifier({
@@ -23,18 +23,18 @@ test("mengirim email publish dengan teks, tweet ID, dan URL", async () => {
     };
   });
 
-  const result = await notifier.notifyPublished({
+  const result = await notifier.notifyFailed({
     slot: "pagi",
     text: "Contoh <post>",
-    tweetId: "tweet-123"
+    error: "X unavailable"
   });
 
   assert.equal(result.sent, true);
   assert.equal(result.messageId, "message-123");
   assert.equal(transportOptions.host, "smtp.example.com");
   assert.deepEqual(transportOptions.auth, { user: "sender", pass: "secret" });
-  assert.match(mailOptions.subject, /slot pagi/);
-  assert.match(mailOptions.text, /tweet-123/);
+  assert.match(mailOptions.subject, /Publish gagal.*slot pagi/i);
+  assert.match(mailOptions.text, /X unavailable/);
   assert.match(mailOptions.html, /Contoh &lt;post&gt;/);
 });
 
@@ -45,10 +45,10 @@ test("melewati pengiriman jika konfigurasi wajib belum lengkap", async () => {
     to: ""
   });
 
-  const result = await notifier.notifyPublished({
+  const result = await notifier.notifyFailed({
     slot: "siang",
     text: "Post",
-    tweetId: "tweet-456"
+    error: "timeout"
   });
 
   assert.deepEqual(result, { sent: false, reason: "not-configured" });
@@ -72,10 +72,10 @@ test("meneruskan kegagalan pengiriman SMTP", async () => {
   }));
 
   await assert.rejects(
-    notifier.notifyPublished({
+    notifier.notifyFailed({
       slot: "malam",
       text: "Post",
-      tweetId: "tweet-failed"
+      error: "X unavailable"
     }),
     /SMTP unavailable/
   );

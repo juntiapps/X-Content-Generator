@@ -45,7 +45,68 @@ test("menggunakan ulang post non-published untuk slot yang sama tanpa generate",
   db.close();
 });
 
-test("mengirim notifikasi publish hanya untuk publish nyata yang berhasil", async () => {
+test("mengubah status dry_run menjadi published setelah retry nyata berhasil", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "x-autopost-dry-run-retry-"));
+  const db = openDatabase(path.join(dir, "posts.sqlite"));
+  const previous = insertPending(db, {
+    slot: "pagi",
+    dayOfWeek: "Senin",
+    topicSummary: "Ringkasan dry run",
+    postText: "Teks post dry run yang dicoba ulang"
+  });
+  updatePostStatus(db, previous.id, "dry_run");
+
+  await runSlot("pagi", {
+    context: { dayOfWeek: "Selasa" },
+    db,
+    dryRun: false,
+    jitterMaxMs: 0,
+    generate: async () => {
+      throw new Error("Generate seharusnya tidak dipanggil");
+    },
+    publish: async () => ({ tweetId: "tweet-retried" }),
+    credentials: {},
+    log: () => {}
+  });
+
+  const saved = db.prepare("SELECT status, tweet_id FROM posts WHERE id = ?").get(previous.id);
+  assert.equal(saved.status, "published");
+  assert.equal(saved.tweet_id, "tweet-retried");
+  db.close();
+});
+
+test("mempertahankan status failed jika retry nyata gagal", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "x-autopost-failed-retry-"));
+  const db = openDatabase(path.join(dir, "posts.sqlite"));
+  const previous = insertPending(db, {
+    slot: "siang",
+    dayOfWeek: "Senin",
+    topicSummary: "Ringkasan gagal",
+    postText: "Teks post gagal yang dicoba ulang"
+  });
+  updatePostStatus(db, previous.id, "failed");
+
+  await runSlot("siang", {
+    context: { dayOfWeek: "Selasa" },
+    db,
+    dryRun: false,
+    jitterMaxMs: 0,
+    generate: async () => {
+      throw new Error("Generate seharusnya tidak dipanggil");
+    },
+    publish: async () => {
+      throw new Error("X unavailable");
+    },
+    credentials: {},
+    log: () => {}
+  });
+
+  const saved = db.prepare("SELECT status FROM posts WHERE id = ?").get(previous.id);
+  assert.equal(saved.status, "failed");
+  db.close();
+});
+
+test("tidak mengirim notifikasi saat publish nyata berhasil", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "x-autopost-email-"));
   const db = openDatabase(path.join(dir, "posts.sqlite"));
   const notifications = [];
@@ -62,21 +123,14 @@ test("mengirim notifikasi publish hanya untuk publish nyata yang berhasil", asyn
     publish: async () => ({ tweetId: "tweet-siang" }),
     credentials: {},
     log: () => {},
-    notifyPublished: async (payload) => {
-      notifications.push(payload);
-    }
+    notifyFailed: async (payload) => notifications.push(payload)
   });
 
-  assert.equal(notifications.length, 1);
-  assert.deepEqual(notifications[0], {
-    slot: "siang",
-    text: "Post siang untuk pengujian",
-    tweetId: "tweet-siang"
-  });
+  assert.equal(notifications.length, 0);
   db.close();
 });
 
-test("tidak mengirim notifikasi saat dry-run atau publish gagal", async () => {
+test("hanya mengirim notifikasi saat publish nyata gagal", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "x-autopost-email-dry-"));
   const db = openDatabase(path.join(dir, "posts.sqlite"));
   let notifications = 0;
@@ -93,10 +147,9 @@ test("tidak mengirim notifikasi saat dry-run atau publish gagal", async () => {
     publish: async () => ({ tweetId: "dry-run-tweet" }),
     credentials: {},
     log: () => {},
-    notifyPublished: async () => {
-      notifications += 1;
-    }
+    notifyFailed: async () => notifications += 1
   });
+  assert.equal(db.prepare("SELECT status FROM posts WHERE slot = 'malam'").get().status, "dry_run");
 
   await runSlot("pagi", {
     context: { dayOfWeek: "Kamis" },
@@ -112,11 +165,10 @@ test("tidak mengirim notifikasi saat dry-run atau publish gagal", async () => {
     },
     credentials: {},
     log: () => {},
-    notifyPublished: async () => {
-      notifications += 1;
-    }
+    notifyFailed: async () => notifications += 1
   });
 
-  assert.equal(notifications, 0);
+  assert.equal(notifications, 1);
+  assert.equal(db.prepare("SELECT status FROM posts WHERE slot = 'pagi'").get().status, "failed");
   db.close();
 });

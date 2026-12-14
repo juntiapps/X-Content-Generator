@@ -66,7 +66,7 @@ npm start
 
 ## Notifikasi email
 
-Aplikasi dapat mengirim email setelah sebuah post benar-benar berhasil dipublikasikan ke X. Notifikasi mencakup slot, tweet ID, tautan post, dan teks post.
+Aplikasi dapat mengirim email hanya ketika posting ke X gagal. Notifikasi mencakup slot, pesan error, dan teks post. Email tidak dikirim setelah posting berhasil atau saat dry-run.
 
 Tambahkan konfigurasi SMTP ke `.env`:
 

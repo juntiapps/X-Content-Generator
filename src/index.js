@@ -84,7 +84,7 @@ async function generateValidatedPost(context, db) {
   throw new Error(`Generate gagal setelah 3 attempt: ${lastError}`);
 }
 
-function runSlot(slot, { db, dryRun, jitterMaxMs, notifyPublished }) {
+function runSlot(slot, { db, dryRun, jitterMaxMs, notifyFailed }) {
   return runScheduledSlot(slot, {
     context: getContext(slot),
     db,
@@ -98,7 +98,7 @@ function runSlot(slot, { db, dryRun, jitterMaxMs, notifyPublished }) {
       tokenPath: env("X_OAUTH2_TOKEN_PATH", "./data/x-oauth-tokens.json")
     },
     log: createLogger(db),
-    notifyPublished
+    notifyFailed
   });
 }
 
@@ -118,7 +118,7 @@ async function main() {
     from: env("EMAIL_FROM"),
     to: env("EMAIL_TO")
   });
-  const notifyPublished = emailNotifier.notifyPublished;
+  const notifyFailed = emailNotifier.notifyFailed;
 
   if (args.now) {
     if (!SLOT_CONFIG[args.now]) {
@@ -127,7 +127,7 @@ async function main() {
       db.close();
       return;
     }
-    await runSlot(args.now, { db, dryRun, jitterMaxMs: 0, notifyPublished });
+    await runSlot(args.now, { db, dryRun, jitterMaxMs: 0, notifyFailed });
     db.close();
     return;
   }
@@ -147,20 +147,20 @@ async function main() {
         tweetId: result.tweetId
       });
       log("info", `[recovery:${pending.slot}] pending dipublikasikan kembali`);
-      if (!dryRun && result.tweetId) {
-        try {
-          await notifyPublished({
-            slot: pending.slot,
-            text: pending.post_text,
-            tweetId: result.tweetId
-          });
-        } catch (error) {
-          log("warn", `[recovery:${pending.slot}] notif email gagal: ${error.message}`);
-        }
-      }
     } catch (error) {
       updatePostStatus(db, pending.id, "failed");
       log("error", `[recovery:${pending.slot}] pending gagal: ${error.message}`);
+      if (!dryRun && notifyFailed) {
+        try {
+          await notifyFailed({
+            slot: pending.slot,
+            text: pending.post_text,
+            error: error.message
+          });
+        } catch (notificationError) {
+          log("warn", `[recovery:${pending.slot}] notif email gagal: ${notificationError.message}`);
+        }
+      }
     }
   }
 
@@ -172,7 +172,7 @@ async function main() {
 
   for (const [schedule, slot] of jobs) {
     cron.schedule(schedule, () => {
-      runSlot(slot, { db, dryRun, jitterMaxMs, notifyPublished }).catch((error) => {
+      runSlot(slot, { db, dryRun, jitterMaxMs, notifyFailed }).catch((error) => {
         log("error", `[${slot}] pipeline gagal: ${error.message}`);
       });
     }, { timezone: "Asia/Jakarta" });

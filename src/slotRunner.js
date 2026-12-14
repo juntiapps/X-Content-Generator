@@ -19,7 +19,7 @@ export async function runSlot(slot, {
   publish,
   credentials,
   log,
-  notifyPublished
+  notifyFailed
 }) {
   let post = getRetryablePost(db, slot);
   let postId;
@@ -54,22 +54,22 @@ export async function runSlot(slot, {
       postText: post.post_text
     });
     log("info", `[${slot}] sukses${result.tweetId ? ` tweet_id=${result.tweetId}` : " (DRY_RUN)"}`);
-    if (!dryRun && result.tweetId && notifyPublished) {
-      try {
-        await notifyPublished({
-          slot,
-          text: post.post_text,
-          tweetId: result.tweetId
-        });
-      } catch (error) {
-        log("warn", `[${slot}] notif email gagal: ${error.message}`);
-      }
-    }
   } catch (error) {
     updatePostStatus(db, postId, "failed", {
       topicSummary: post.topic_summary,
       postText: post.post_text
     });
     log("error", `[${slot}] gagal publish: ${error.message}`);
+    if (!dryRun && notifyFailed) {
+      try {
+        await notifyFailed({
+          slot,
+          text: post.post_text,
+          error: error.message
+        });
+      } catch (notificationError) {
+        log("warn", `[${slot}] notif email gagal: ${notificationError.message}`);
+      }
+    }
   }
 }
