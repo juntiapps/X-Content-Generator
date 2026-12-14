@@ -124,6 +124,13 @@ test("membatasi riwayat dan log per halaman serta menjepit halaman di luar renta
     assert.match(dashboard, /posts-cards/);
     assert.match(dashboard, /Sebelumnya/);
     assert.match(dashboard, /@media \(min-width:760px\)/);
+    assert.match(dashboard, /bootstrap@5\.3\.8\/dist\/css\/bootstrap\.min\.css/);
+    assert.match(dashboard, /bootstrap@5\.3\.8\/dist\/js\/bootstrap\.bundle\.min\.js/);
+    assert.match(dashboard, /class="container-fluid/);
+    assert.match(dashboard, /col-12 col-lg-6/);
+    assert.match(dashboard, /radial-gradient/);
+    assert.match(dashboard, /status-card-success/);
+    assert.match(dashboard, /logBadge/);
     const inlineScript = dashboard.match(/<script>([\s\S]*?)<\/script>/);
     assert.ok(inlineScript);
     assert.doesNotThrow(() => new Script(inlineScript[1]));

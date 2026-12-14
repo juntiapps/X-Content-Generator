@@ -17,7 +17,7 @@ Setelah mengisi `DASHBOARD_USERNAME` dan `DASHBOARD_PASSWORD`, jalankan `npm sta
 
 Riwayat post dan log ditampilkan 20 item per halaman dengan navigasi terpisah; halaman aktif dipertahankan saat dashboard diperbarui otomatis. Tampilan mobile menggunakan kartu, sedangkan layar lebar menampilkan tabel. API privat `/api/posts?page=1` dan `/api/logs?page=1` mengembalikan `{ items, page, pageSize, total, totalPages }`; parameter `page` harus berupa bilangan bulat positif dan halaman yang melebihi jumlah data dijepit ke halaman terakhir.
 
-Dashboard saat ini memakai HTML/CSS/JavaScript tanpa dependency UI. Jika nantinya membutuhkan komponen siap pakai, Bootstrap 5 direkomendasikan untuk grid dan komponen responsif; pagination server-side tetap ditangani API dan JavaScript aplikasi.
+Dashboard memakai Bootstrap 5 melalui CDN untuk grid, card, tabel, badge, alert, dan komponen responsif. Pagination server-side tetap ditangani API serta JavaScript aplikasi. Node.js tidak memerlukan dependency Bootstrap tambahan.
 
 Saat sebuah slot berjalan, aplikasi terlebih dahulu mencari post terbaru untuk slot yang sama dengan status `failed` atau `dry_run` dari seluruh riwayat. Jika ditemukan, teks post tersebut dicoba publikasikan kembali tanpa generate konten baru. Post `pending` tetap ditangani oleh recovery saat aplikasi mulai.
 

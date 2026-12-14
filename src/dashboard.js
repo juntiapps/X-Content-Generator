@@ -175,83 +175,90 @@ export function startDashboard({ host, port, username, password, db, getStatus }
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101318">
   <title>X Korea Autopost</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
   <style>
-    :root { color-scheme:dark; --bg:#101318; --panel:#191d24; --line:#303744; --text:#eef2f7; --muted:#9da8b8; --accent:#75aef8; }
+    :root { color-scheme:dark; --bg:#0b1020; --panel:#151c2e; --line:#29334a; --text:#edf3ff; --muted:#9daac3; --accent:#75aef8; --success:#56d6a2; --danger:#ff7b7b; --warning:#f6c85f; }
     * { box-sizing:border-box; }
-    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 system-ui,sans-serif; }
-    main { max-width:1200px; margin:auto; padding:16px; }
-    h1 { margin:0 0 16px; font-size:22px; }
-    h2 { margin:0 0 12px; font-size:18px; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:16px; }
-    .card,.panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+    body { margin:0; background:radial-gradient(circle at top right,#18284a 0,var(--bg) 38rem); color:var(--text); font:14px/1.5 system-ui,sans-serif; }
+    h1 { margin:0; font-size:22px; background:linear-gradient(90deg,#edf3ff,#75aef8); -webkit-background-clip:text; background-clip:text; color:transparent; }
+    h2 { margin:0; font-size:18px; }
+    .dashboard-card { background:linear-gradient(145deg,rgba(25,34,56,.98),rgba(18,24,40,.98)); border:1px solid var(--line); border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.16); }
+    .dashboard-card .card-header { background:transparent; border-color:var(--line); }
+    .dashboard-card .card-body { min-width:0; }
+    .status-card { position:relative; overflow:hidden; }
+    .status-card::after { content:""; position:absolute; inset:auto 0 0; height:3px; background:var(--status-color,var(--accent)); }
+    .status-card .value { color:var(--status-color,var(--text)); font-weight:700; }
+    .status-card-success { --status-color:var(--success); }
+    .status-card-danger { --status-color:var(--danger); }
+    .status-card-warning { --status-color:var(--warning); }
+    .status-card-info { --status-color:var(--accent); }
     .label,.record-label { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.04em; }
     .value { margin-top:4px; font-size:16px; overflow-wrap:anywhere; }
-    .panels { display:grid; grid-template-columns:1fr; gap:14px; }
-    .panel { min-width:0; }
     .record-list { display:grid; gap:10px; }
-    .record-card { min-width:0; padding:12px; border:1px solid var(--line); border-radius:8px; overflow-wrap:anywhere; }
+    .record-card { min-width:0; padding:12px; background:rgba(11,16,32,.28); border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:8px; overflow-wrap:anywhere; }
     .record-meta { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-bottom:8px; }
     .record-text { margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
     .record-secondary { color:var(--muted); font-size:12px; }
     .table-scroll { display:none; }
-    table { width:100%; border-collapse:collapse; }
-    th,td { border-bottom:1px solid var(--line); padding:9px 8px; text-align:left; vertical-align:top; }
-    th { color:var(--muted); position:sticky; top:-14px; background:var(--panel); }
-    td.post { min-width:260px; white-space:pre-wrap; overflow-wrap:anywhere; }
-    .status { font-weight:700; }
-    .status-published { color:#63dba7; }
-    .status-failed { color:#ff7b7b; }
-    .status-dry_run { color:#efc66a; }
-    .status-pending { color:#75aef8; }
-    .log-error { color:#ff7b7b; }
-    .log-warn { color:#efc66a; }
-    .log-info { color:#eef2f7; }
+    .table { --bs-table-bg:transparent; --bs-table-border-color:var(--line); --bs-table-color:var(--text); }
+    .table thead th { color:var(--muted); position:sticky; top:-14px; background:var(--panel); }
+    .table td.post { min-width:260px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .table-hover tbody tr:hover { --bs-table-hover-bg:rgba(117,174,248,.08); --bs-table-hover-color:var(--text); }
+    .log-error { --log-color:var(--danger); color:var(--danger); }
+    .log-warn { --log-color:var(--warning); color:var(--warning); }
+    .log-info { --log-color:var(--accent); color:var(--text); }
+    .record-card.log-error { border-left-color:var(--danger); }
+    .record-card.log-warn { border-left-color:var(--warning); }
+    .record-card.log-info { border-left-color:var(--accent); }
     .pagination { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:12px; }
-    .pagination button { min-height:40px; padding:8px 12px; border:1px solid var(--line); border-radius:7px; background:transparent; color:var(--text); font:inherit; cursor:pointer; }
-    .pagination button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-    .pagination button:disabled { opacity:.45; cursor:not-allowed; }
     .page-info { color:var(--muted); text-align:center; font-size:12px; }
     .empty-state { color:var(--muted); padding:16px 8px; text-align:center; }
-    .error { color:#ff7b7b; margin:0 0 12px; }
+    .btn-outline-light { --bs-btn-hover-bg:#75aef8; --bs-btn-hover-border-color:#75aef8; --bs-btn-hover-color:#0b1020; }
+    .alert-danger { --bs-alert-bg:#321b29; --bs-alert-border-color:#8f3f55; --bs-alert-color:#ff9dab; }
     @media (min-width:760px) {
-      main { padding:24px; }
       h1 { font-size:24px; }
-      .grid { gap:12px; margin-bottom:20px; }
-      .card,.panel { padding:14px; }
-      .panels { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
       .record-list { display:none; }
       .table-scroll { display:block; overflow:auto; max-height:560px; }
-      table { min-width:620px; }
+      .table { min-width:620px; }
       .pagination { justify-content:flex-end; }
       .page-info { min-width:155px; }
     }
   </style>
 </head>
-<body><main>
-  <h1>X Korea Evergreen Autopost</h1>
-  <div class="grid" id="status"></div>
-  <p class="error" id="dashboard-error" role="alert"></p>
-  <div class="panels">
-    <section class="panel" aria-labelledby="posts-heading">
-      <h2 id="posts-heading">Riwayat Post</h2>
+<body class="bg-dark text-light"><main class="container-fluid py-3 py-lg-4">
+  <h1 class="mb-3 mb-lg-4">X Korea Evergreen Autopost</h1>
+  <div class="row g-2 g-lg-3 mb-3 mb-lg-4" id="status"></div>
+  <p class="alert alert-danger d-none" id="dashboard-error" role="alert"></p>
+  <div class="row g-3">
+    <section class="col-12 col-lg-6" aria-labelledby="posts-heading">
+      <div class="card dashboard-card text-light h-100">
+        <div class="card-header"><h2 id="posts-heading" class="mb-0">Riwayat Post</h2></div>
+        <div class="card-body">
       <div class="record-list" id="posts-cards" aria-live="polite"></div>
-      <div class="table-scroll"><table><thead><tr><th>Waktu</th><th>Slot</th><th>Status</th><th>Post</th><th>Tweet ID</th></tr></thead><tbody id="posts"></tbody></table></div>
+      <div class="table-scroll"><table class="table table-dark table-hover mb-0"><thead><tr><th>Waktu</th><th>Slot</th><th>Status</th><th>Post</th><th>Tweet ID</th></tr></thead><tbody id="posts"></tbody></table></div>
       <nav class="pagination" aria-label="Halaman riwayat post">
-        <button type="button" data-section="posts" data-direction="-1" disabled>Sebelumnya</button>
+        <button type="button" class="btn btn-outline-light btn-sm" data-section="posts" data-direction="-1" disabled>Sebelumnya</button>
         <span class="page-info" id="posts-page" aria-live="polite">Memuat...</span>
-        <button type="button" data-section="posts" data-direction="1" disabled>Berikutnya</button>
+        <button type="button" class="btn btn-outline-light btn-sm" data-section="posts" data-direction="1" disabled>Berikutnya</button>
       </nav>
+        </div>
+      </div>
     </section>
-    <section class="panel" aria-labelledby="logs-heading">
-      <h2 id="logs-heading">Log</h2>
+    <section class="col-12 col-lg-6" aria-labelledby="logs-heading">
+      <div class="card dashboard-card text-light h-100">
+        <div class="card-header"><h2 id="logs-heading" class="mb-0">Log</h2></div>
+        <div class="card-body">
       <div class="record-list" id="logs-cards" aria-live="polite"></div>
-      <div class="table-scroll"><table><thead><tr><th>Waktu</th><th>Level</th><th>Pesan</th></tr></thead><tbody id="logs"></tbody></table></div>
+      <div class="table-scroll"><table class="table table-dark table-hover mb-0"><thead><tr><th>Waktu</th><th>Level</th><th>Pesan</th></tr></thead><tbody id="logs"></tbody></table></div>
       <nav class="pagination" aria-label="Halaman log">
-        <button type="button" data-section="logs" data-direction="-1" disabled>Sebelumnya</button>
+        <button type="button" class="btn btn-outline-light btn-sm" data-section="logs" data-direction="-1" disabled>Sebelumnya</button>
         <span class="page-info" id="logs-page" aria-live="polite">Memuat...</span>
-        <button type="button" data-section="logs" data-direction="1" disabled>Berikutnya</button>
+        <button type="button" class="btn btn-outline-light btn-sm" data-section="logs" data-direction="1" disabled>Berikutnya</button>
       </nav>
+        </div>
+      </div>
     </section>
   </div>
 </main>
@@ -278,27 +285,56 @@ function renderPagination(section, data) {
   });
 }
 function renderPosts(data) {
-  document.querySelector("#posts").innerHTML = data.items.map(post => '<tr><td>'+escapeHtml(post.created_at)+'</td><td>'+escapeHtml(post.slot)+'</td><td class="status status-'+escapeHtml(post.status)+'">'+escapeHtml(post.status)+'</td><td class="post">'+escapeHtml(post.post_text)+'</td><td>'+escapeHtml(post.tweet_id || "-")+'</td></tr>').join("");
+  document.querySelector("#posts").innerHTML = data.items.map(post => '<tr><td>'+escapeHtml(post.created_at)+'</td><td>'+escapeHtml(post.slot)+'</td><td>'+statusBadge(post.status)+'</td><td class="post">'+escapeHtml(post.post_text)+'</td><td>'+escapeHtml(post.tweet_id || "-")+'</td></tr>').join("");
   document.querySelector("#posts-cards").innerHTML = data.items.length
-    ? data.items.map(post => '<article class="record-card"><div class="record-meta"><span>'+escapeHtml(post.created_at)+'</span><span>'+escapeHtml(post.slot)+'</span><span class="status status-'+escapeHtml(post.status)+'">'+escapeHtml(post.status)+'</span></div><div class="record-label">Post</div><div class="record-text">'+escapeHtml(post.post_text)+'</div><div class="record-secondary">Tweet ID: '+escapeHtml(post.tweet_id || "-")+'</div></article>').join("")
+    ? data.items.map(post => '<article class="record-card"><div class="record-meta"><span>'+escapeHtml(post.created_at)+'</span><span>'+escapeHtml(post.slot)+'</span>'+statusBadge(post.status)+'</div><div class="record-label">Post</div><div class="record-text">'+escapeHtml(post.post_text)+'</div><div class="record-secondary">Tweet ID: '+escapeHtml(post.tweet_id || "-")+'</div></article>').join("")
     : '<div class="empty-state">Belum ada riwayat post.</div>';
   renderPagination("posts", data);
 }
 function renderLogs(data) {
-  document.querySelector("#logs").innerHTML = data.items.map(log => '<tr class="log-'+escapeHtml(log.level)+'"><td>'+escapeHtml(log.created_at)+'</td><td>'+escapeHtml(log.level)+'</td><td>'+escapeHtml(log.message)+'</td></tr>').join("");
+  document.querySelector("#logs").innerHTML = data.items.map(log => '<tr class="log-'+escapeHtml(log.level)+'"><td>'+escapeHtml(log.created_at)+'</td><td>'+logBadge(log.level)+'</td><td>'+escapeHtml(log.message)+'</td></tr>').join("");
   document.querySelector("#logs-cards").innerHTML = data.items.length
-    ? data.items.map(log => '<article class="record-card log-'+escapeHtml(log.level)+'"><div class="record-meta"><span>'+escapeHtml(log.created_at)+'</span><strong>'+escapeHtml(log.level)+'</strong></div><div class="record-text">'+escapeHtml(log.message)+'</div></article>').join("")
+    ? data.items.map(log => '<article class="record-card log-'+escapeHtml(log.level)+'"><div class="record-meta"><span>'+escapeHtml(log.created_at)+'</span>'+logBadge(log.level)+'</div><div class="record-text">'+escapeHtml(log.message)+'</div></article>').join("")
     : '<div class="empty-state">Belum ada log.</div>';
   renderPagination("logs", data);
 }
+function statusBadge(status) {
+  const normalized = escapeHtml(status);
+  const variant = status === "published" ? "success"
+    : status === "failed" ? "danger"
+      : status === "dry_run" ? "warning"
+        : "primary";
+  return '<span class="badge text-bg-'+variant+'">'+normalized+'</span>';
+}
+function logBadge(level) {
+  const normalized = escapeHtml(level);
+  const variant = level === "error" ? "danger"
+    : level === "warn" ? "warning"
+      : "primary";
+  return '<span class="badge text-bg-'+variant+'">'+normalized+'</span>';
+}
+function statusCard(key, value) {
+  const normalizedKey = String(key).toLowerCase();
+  const tone = normalizedKey.includes("failed") || normalizedKey.includes("error") ? "danger"
+    : normalizedKey.includes("published") || normalizedKey.includes("success") ? "success"
+      : normalizedKey.includes("pending") || normalizedKey.includes("dry") ? "warning"
+        : "info";
+  return '<div class="col-6 col-sm-4 col-lg-2"><div class="card dashboard-card status-card status-card-'+tone+' text-light h-100"><div class="card-body py-3"><div class="label">'+escapeHtml(key)+'</div><div class="value">'+escapeHtml(value)+'</div></div></div></div>';
+}
 async function refresh() {
   const [status, posts, logs] = await Promise.all([loadJson("/api/status"), loadPage("posts"), loadPage("logs")]);
-  document.querySelector("#status").innerHTML = Object.entries(status).map(([key,value]) => '<div class="card"><div class="label">'+escapeHtml(key)+'</div><div class="value">'+escapeHtml(value)+'</div></div>').join("");
+  document.querySelector("#status").innerHTML = Object.entries(status).map(([key,value]) => statusCard(key, value)).join("");
   if (posts) renderPosts(posts);
   if (logs) renderLogs(logs);
-  document.querySelector("#dashboard-error").textContent = "";
+  const error = document.querySelector("#dashboard-error");
+  error.textContent = "";
+  error.classList.add("d-none");
 }
-function showLoadError(error) { document.querySelector("#dashboard-error").textContent = "Gagal memuat dashboard: "+error.message; }
+function showLoadError(error) {
+  const alert = document.querySelector("#dashboard-error");
+  alert.textContent = "Gagal memuat dashboard: "+error.message;
+  alert.classList.remove("d-none");
+}
 document.addEventListener("click", event => {
   const button = event.target.closest("button[data-section]");
   if (!button || button.disabled) return;
@@ -308,7 +344,9 @@ document.addEventListener("click", event => {
 });
 refresh().catch(showLoadError);
 setInterval(() => refresh().catch(showLoadError), 5000);
-</script></body></html>`);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+</body></html>`);
   });
 
   server.on("error", (error) => {
